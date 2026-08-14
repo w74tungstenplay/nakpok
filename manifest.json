@@ -1,0 +1,17 @@
+{
+  "name": "낙폭 감시탑 — 주가 매도·매수 신호",
+  "short_name": "낙폭 감시탑",
+  "description": "전고점 대비 낙폭(매도)과 반등 신호(매수)를 한눈에 보는 주가 감시 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f8ff",
+  "theme_color": "#3b5bdb",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
