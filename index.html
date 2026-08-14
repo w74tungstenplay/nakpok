@@ -226,6 +226,17 @@
   .reb .badge{margin-left:2px}
   .reb>summary .chev{margin-left:auto}
 
+  /* onboarding (blank state) */
+  .onboard{margin:26px 0;padding:36px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);text-align:center;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .ob-mark{width:60px;height:60px;border-radius:17px;margin:0 auto 18px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--accent),var(--accent-ink));box-shadow:var(--shadow)}
+  .ob-mark svg{width:32px;height:32px}
+  .onboard h1{font-size:23px;margin:0 0 10px;letter-spacing:-.02em}
+  .onboard p{font-size:14px;color:var(--muted);margin:0 auto 22px;max-width:300px;line-height:1.6}
+  .ob-primary{display:block;width:100%;max-width:300px;margin:0 auto 10px;padding:14px;border-radius:13px;border:0;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+  .ob-primary:hover{background:var(--accent-ink)}
+  .ob-secondary{display:block;width:100%;max-width:300px;margin:0 auto;padding:12px;border-radius:13px;border:1px solid var(--border-strong);background:transparent;color:var(--muted);font-size:14px;font-weight:650;cursor:pointer}
+  .ob-secondary:hover{border-color:var(--accent);color:var(--accent)}
+
   /* completion polish */
   .card{padding:16px 17px 17px}
   .price .p{font-size:21px}
@@ -246,6 +257,14 @@
 
 <div class="wrap">
   <section class="summary" id="summary"></section>
+
+  <section class="onboard" id="onboard" hidden>
+    <div class="ob-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6 6 4-4 8 8"/><path d="M21 16v-6h-6"/></svg></div>
+    <h1>낙폭 감시탑</h1>
+    <p>보유 종목의 <b>매도 시점</b>(전고점 대비 −7·−11% 낙폭)과<br><b>매수 시점</b>(반등 신호)을 한눈에 감시하세요.</p>
+    <button class="ob-primary" id="obAdd">＋ 내 종목 추가하기</button>
+    <button class="ob-secondary" id="obDemo">예시로 둘러보기</button>
+  </section>
 
   <div id="holdSec">
     <div class="seclabel"><b>보유 종목</b><span class="tagm sell">매도 감시</span><span class="cnt" id="holdCnt"></span></div>
@@ -305,15 +324,13 @@
 (function(){
   "use strict";
   var LS="nakpok.v3";
-  var seed={
-    warn:7, sell:11, updated:"2026-08-13 15:30",
-    stocks:[
+  var DEMO=[
       {name:"삼성전기", code:"009150", mode:"hold", buy:1400000, buyDate:"2026-06-20", high:1548000, price:1503000, low:1470000, sig:{rsi:52,volOK:false,volNote:"보통",maOK:true,maNote:"20일선 위"}, spark:[1502000,1518000,1535000,1548000,1541000,1526000,1509000,1491000,1476000,1470000,1481000,1494000,1503000]},
       {name:"SK하이닉스", code:"000660", mode:"hold", buy:1750000, buyDate:"2026-05-15", high:2006000, price:1593000, low:1562000, sig:{rsi:27,volOK:true,volNote:"투매 후 진정",maOK:false,maNote:"20일선 −8% 이격"}, spark:[1985000,2006000,1972000,1930000,1880000,1815000,1740000,1682000,1631000,1590000,1562000,1571000,1585000,1593000]},
       {name:"삼성전자", code:"005930", mode:"watch", window:8, high:292500, price:268000, low:262000, sig:{rsi:45,volOK:true,volNote:"거래량 감소",maOK:false,maNote:"20일선 −4% 이격"}, spark:[289000,292500,288000,282000,276000,271000,266000,262000,264000,266000,268000]},
       {name:"두산", code:"000150", mode:"watch", window:4, high:1358000, price:1262000, low:1240000, sig:{rsi:29,volOK:true,volNote:"거래량 감소",maOK:false,maNote:"20일선 −3% 이격"}, spark:[1352000,1358000,1341000,1318000,1295000,1272000,1251000,1240000,1248000,1257000,1262000]}
-    ]
-  };
+  ];
+  var seed={ warn:7, sell:11, updated:"", stocks:[] };
   var state=load();
   function load(){ try{var s=JSON.parse(localStorage.getItem(LS)); if(s&&s.stocks) return s;}catch(e){} return JSON.parse(JSON.stringify(seed)); }
   function save(){ try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){} }
@@ -429,6 +446,13 @@
   }
 
   function render(){
+    var empty=state.stocks.length===0;
+    document.getElementById("onboard").hidden=!empty;
+    document.getElementById("summary").style.display=empty?"none":"";
+    document.getElementById("holdSec").style.display=empty?"none":"";
+    document.getElementById("watchSec").style.display=empty?"none":"";
+    document.getElementById("addBtn").style.display=empty?"none":"";
+    if(empty){ renderWL(); return; }
     var holds=state.stocks.filter(function(s){return s.mode!=="watch";});
     var watches=state.stocks.filter(function(s){return s.mode==="watch";});
     holds.sort(function(a,b){var r={crit:0,warn:1,good:2,wait:3};return r[sellStatus(dropOf(a))]-r[sellStatus(dropOf(b))];});
@@ -511,6 +535,8 @@
   function closeSheet(){scrim.classList.remove("open");sheet.classList.remove("open");}
   document.getElementById("setBtn").addEventListener("click",openSheet);
   document.getElementById("addBtn").addEventListener("click",function(){openSheet();setTimeout(function(){document.getElementById("addName").focus();},320);});
+  document.getElementById("obAdd").addEventListener("click",function(){openSheet();setTimeout(function(){document.getElementById("addName").focus();},320);});
+  document.getElementById("obDemo").addEventListener("click",function(){ state.stocks=JSON.parse(JSON.stringify(DEMO)); state.updated="예시 데이터"; save(); renderWL(); render(); });
   scrim.addEventListener("click",closeSheet);
 
   function clamp(v){return Math.max(1,Math.min(50,v));}
